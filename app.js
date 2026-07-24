@@ -29,16 +29,73 @@ generateBtn.addEventListener('click',async()=>{
     if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||'Errore '+response.status);}
     const data=await response.json();
     resultText.textContent = data.description;
-    const existingImg = document.getElementById('result-image');
-    if (existingImg) existingImg.remove();
-    if (data.imageUrl) {
-      const img = document.createElement('img');
-      img.id = 'result-image';
-      img.src = data.imageUrl;
-      img.alt = 'Ristrutturazione generata';
-      img.style.cssText = 'width:100%;border-radius:10px;margin-bottom:12px;display:block;';
-      result.insertBefore(img, result.querySelector('.result-box'));
+
+    // Rimuovi slider precedente se esiste
+    const existingSlider = document.getElementById('before-after-slider');
+    if (existingSlider) existingSlider.remove();
+
+    if (data.imageUrl && imageBase64) {
+      // Crea slider Prima/Dopo
+      const sliderWrapper = document.createElement('div');
+      sliderWrapper.id = 'before-after-slider';
+      sliderWrapper.style.cssText = 'position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;margin-bottom:16px;user-select:none;touch-action:none;';
+
+      // Labels PRIMA / DOPO
+      const labelPrima = document.createElement('div');
+      labelPrima.textContent = 'PRIMA';
+      labelPrima.style.cssText = 'position:absolute;top:12px;left:12px;background:rgba(0,0,0,0.6);color:white;font-size:11px;font-weight:700;letter-spacing:1.5px;padding:4px 10px;border-radius:20px;z-index:10;';
+
+      const labelDopo = document.createElement('div');
+      labelDopo.textContent = 'DOPO';
+      labelDopo.style.cssText = 'position:absolute;top:12px;right:12px;background:rgba(1,56,32,0.85);color:white;font-size:11px;font-weight:700;letter-spacing:1.5px;padding:4px 10px;border-radius:20px;z-index:10;';
+
+      // Immagine DOPO (sotto, full width)
+      const imgDopo = document.createElement('img');
+      imgDopo.src = data.imageUrl;
+      imgDopo.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;';
+
+      // Immagine PRIMA (sopra, clippata)
+      const imgPrima = document.createElement('img');
+      imgPrima.src = 'data:image/jpeg;base64,' + imageBase64;
+      imgPrima.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 50% 0 0);transition:clip-path 0.05s;';
+
+      // Linea divisore
+      const divider = document.createElement('div');
+      divider.style.cssText = 'position:absolute;top:0;left:50%;transform:translateX(-50%);width:3px;height:100%;background:white;z-index:8;box-shadow:0 0 8px rgba(0,0,0,0.4);';
+
+      // Handle cursore
+      const handle = document.createElement('div');
+      handle.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;background:white;border-radius:50%;z-index:9;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,0.3);cursor:ew-resize;font-size:18px;';
+      handle.textContent = '↔';
+
+      sliderWrapper.appendChild(imgDopo);
+      sliderWrapper.appendChild(imgPrima);
+      sliderWrapper.appendChild(divider);
+      sliderWrapper.appendChild(handle);
+      sliderWrapper.appendChild(labelPrima);
+      sliderWrapper.appendChild(labelDopo);
+
+      // Logica drag
+      let dragging = false;
+      function setPosition(x) {
+        const rect = sliderWrapper.getBoundingClientRect();
+        let pct = Math.max(0, Math.min(100, ((x - rect.left) / rect.width) * 100));
+        imgPrima.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+        divider.style.left = pct + '%';
+        handle.style.left = pct + '%';
+      }
+
+      sliderWrapper.addEventListener('mousedown', (e) => { dragging = true; setPosition(e.clientX); });
+      window.addEventListener('mousemove', (e) => { if (dragging) setPosition(e.clientX); });
+      window.addEventListener('mouseup', () => { dragging = false; });
+
+      sliderWrapper.addEventListener('touchstart', (e) => { dragging = true; setPosition(e.touches[0].clientX); }, {passive:true});
+      window.addEventListener('touchmove', (e) => { if (dragging) setPosition(e.touches[0].clientX); }, {passive:true});
+      window.addEventListener('touchend', () => { dragging = false; });
+
+      result.insertBefore(sliderWrapper, result.querySelector('.result-box'));
     }
+
     result.style.display = 'flex';
     result.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }catch(err){alert('Errore: '+err.message);generateBtn.style.display='flex';}
