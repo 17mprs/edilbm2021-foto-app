@@ -55,11 +55,11 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({
-        model: 'dall-e-3',
+        model: 'gpt-image-1-mini',
         prompt: dallePrompt,
         n: 1,
         size: '1024x1024',
-        quality: 'standard'
+        quality: 'low'
       })
     });
 
@@ -69,7 +69,8 @@ export default async function handler(req, res) {
       throw new Error('DALLE: ' + (dalleErr?.error?.message || dalleErr?.error?.code || dalleRes.status));
     }
     const dalleData = await dalleRes.json();
-    const imageUrl = dalleData.data?.[0]?.url || null;
+    const b64 = dalleData.data?.[0]?.b64_json;
+    const imageUrl = b64 ? `data:image/png;base64,${b64}` : (dalleData.data?.[0]?.url || null);
 
     return res.status(200).json({ description, imageUrl });
 
