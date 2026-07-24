@@ -47,10 +47,8 @@ export default async function handler(req, res) {
     // Separa descrizione e prompt DALL-E
     const dalleMarker = fullText.indexOf('DALLE_PROMPT:');
     const description = dalleMarker > 0 ? fullText.slice(0, dalleMarker).trim() : fullText.trim();
-    const dallePromptRaw = dalleMarker > 0 ? fullText.slice(dalleMarker + 13).trim() : '';
-    const dallePrompt = dallePromptRaw
-      ? `${dallePromptRaw}. Photorealistic interior design render, professional photography, bright natural light, high quality.`
-      : `Modern renovated interior, ${stylePrompt || 'contemporary style'}, photorealistic render, professional photography, bright natural light.`;
+    const styleLabel = stylePrompt || 'modern contemporary';
+    const dallePrompt = `Architectural interior design visualization, ${styleLabel} style renovation, empty room, no people, bright natural lighting, clean walls, new flooring, professional render, wide angle view, high quality, photorealistic`;
 
     // STEP 2: DALL-E 3 genera immagine
     const dalleRes = await fetch('https://api.openai.com/v1/images/generations', {
