@@ -16,6 +16,25 @@ let imageBase64 = null;
 let stylePrompt = '';
 let stream = null;
 
+function showPreview() {
+  document.getElementById('preview-shot').src = 'data:image/jpeg;base64,' + imageBase64;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  screenHome.style.display = 'none';
+  const sp = document.getElementById('screen-preview');
+  sp.style.display = 'flex';
+  sp.style.flexDirection = 'column';
+}
+document.getElementById('btn-confirm').addEventListener('click', () => {
+  document.getElementById('screen-preview').style.display = 'none';
+  elabora();
+});
+document.getElementById('btn-retake').addEventListener('click', () => {
+  imageBase64 = null;
+  document.getElementById('screen-preview').style.display = 'none';
+  screenHome.style.display = 'flex';
+  startCamera();
+});
+
 // Avvia fotocamera live
 async function startCamera() {
   try {
@@ -51,7 +70,7 @@ btnShoot.addEventListener('click', () => {
     const ctx = cameraCanvas.getContext('2d');
     ctx.drawImage(video, 0, 0);
     imageBase64 = cameraCanvas.toDataURL('image/jpeg', 0.85).split(',')[1];
-    elabora();
+    showPreview();
   } else {
     cameraInput.click();
   }
@@ -64,7 +83,7 @@ cameraInput.addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = (ev) => {
     imageBase64 = ev.target.result.split(',')[1];
-    elabora();
+    showPreview();
   };
   reader.readAsDataURL(file);
 });
@@ -76,7 +95,7 @@ galleryInput.addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = (ev) => {
     imageBase64 = ev.target.result.split(',')[1];
-    elabora();
+    showPreview();
   };
   reader.readAsDataURL(file);
 });

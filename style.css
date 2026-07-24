@@ -186,19 +186,6 @@ html, body {
   font-weight: 400;
 }
 
-.card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 0.5px solid #eee;
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.footer-logo { height: 22px; opacity: 0.6; }
-
 .card-footer a { color: var(--green); text-decoration: none; }
 
 /* ── RESULT SCREEN ── */
@@ -287,3 +274,7 @@ html, body {
   box-shadow: 0 4px 18px rgba(1,165,88,0.35);
   margin-bottom: 20px;
 }
+
+.card-footer { display:flex; align-items:center; justify-content:space-between; padding-top:8px; border-top:0.5px solid #eee; }
+.footer-logo { height:28px; filter:brightness(0) saturate(100%) invert(31%) sepia(98%) saturate(400%) hue-rotate(115deg); }
+.footer-icon-btn { color:#01a558; display:flex; align-items:center; padding:6px; }
