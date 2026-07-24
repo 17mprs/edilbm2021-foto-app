@@ -28,8 +28,19 @@ generateBtn.addEventListener('click',async()=>{
     const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageBase64,stylePrompt})});
     if(!response.ok){const err=await response.json().catch(()=>({}));throw new Error(err.error||'Errore '+response.status);}
     const data=await response.json();
-    resultText.textContent=data.description;result.style.display='flex';
-    result.scrollIntoView({behavior:'smooth',block:'start'});
+    resultText.textContent = data.description;
+    const existingImg = document.getElementById('result-image');
+    if (existingImg) existingImg.remove();
+    if (data.imageUrl) {
+      const img = document.createElement('img');
+      img.id = 'result-image';
+      img.src = data.imageUrl;
+      img.alt = 'Ristrutturazione generata';
+      img.style.cssText = 'width:100%;border-radius:10px;margin-bottom:12px;display:block;';
+      result.insertBefore(img, result.querySelector('.result-box'));
+    }
+    result.style.display = 'flex';
+    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }catch(err){alert('Errore: '+err.message);generateBtn.style.display='flex';}
   finally{stopLoading();loading.style.display='none';generateBtn.style.display='flex';}
 });
