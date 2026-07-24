@@ -32,8 +32,8 @@ export default async function handler(req, res) {
           { role: 'user', content: [
             { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${imageBase64}`, detail: 'low' } },
             { type: 'text', text: stylePrompt
-              ? `Analizza questa stanza e descrivi una ristrutturazione completa in stile "${stylePrompt}". Poi scrivi un prompt in inglese per DALL-E iniziando con "DALLE_PROMPT:" che descriva la stanza ristrutturata in modo fotografico e realistico.`
-              : `Analizza questa stanza e descrivi la ristrutturazione più adatta. Poi scrivi un prompt in inglese per DALL-E iniziando con "DALLE_PROMPT:" che descriva la stanza ristrutturata in modo fotografico e realistico.`
+              ? `Analizza questa stanza con estrema precisione geometrica e descrivi: punto di vista esatto della fotocamera, posizione e dimensione di finestre e porte, proporzioni della stanza, pavimento/pareti/soffitto attuali, layout arredi esistenti. Poi proponi ristrutturazione completa in stile "${stylePrompt}" con nuovo arredo specifico. Infine scrivi un prompt in inglese iniziando con "DALLE_PROMPT:" che mantenga ESATTAMENTE lo stesso punto di vista e posizione di finestre/porte della foto originale, applichi la ristrutturazione e il nuovo arredo, sia fotorealistico con luce naturale.`
+              : `Analizza questa stanza con estrema precisione geometrica e descrivi: punto di vista esatto della fotocamera, posizione e dimensione di finestre e porte, proporzioni della stanza, pavimento/pareti/soffitto attuali, layout arredi esistenti. Poi proponi la ristrutturazione più adatta con nuovo arredo specifico. Infine scrivi un prompt in inglese iniziando con "DALLE_PROMPT:" che mantenga ESATTAMENTE lo stesso punto di vista e posizione di finestre/porte della foto originale, applichi la ristrutturazione e il nuovo arredo, sia fotorealistico con luce naturale.`
             }
           ]}
         ]
@@ -46,9 +46,13 @@ export default async function handler(req, res) {
 
     // Separa descrizione e prompt DALL-E
     const dalleMarker = fullText.indexOf('DALLE_PROMPT:');
-    const description = dalleMarker > 0 ? fullText.slice(0, dalleMarker).trim() : fullText.trim();
+    const rawDescription = dalleMarker > 0 ? fullText.slice(0, dalleMarker).trim() : fullText.trim();
+    const description = rawDescription.replace(/#{1,6}\s*/g, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').trim();
+    const dallePromptRaw = dalleMarker > 0 ? fullText.slice(dalleMarker + 13).trim() : '';
     const styleLabel = stylePrompt || 'modern contemporary';
-    const dallePrompt = `Architectural interior design visualization, ${styleLabel} style renovation, empty room, no people, bright natural lighting, clean walls, new flooring, professional render, wide angle view, high quality, photorealistic`;
+    const dallePrompt = dallePromptRaw
+      ? `${dallePromptRaw}, photorealistic interior render, same camera perspective as original room, natural light, high quality, no people`
+      : `Photorealistic interior design render, ${styleLabel} style, same camera angle as original room, renovated walls and floor, new furniture and decor, natural light, high quality, no people`;
 
     // STEP 2: DALL-E 3 genera immagine
     const dalleRes = await fetch('https://api.openai.com/v1/images/generations', {
