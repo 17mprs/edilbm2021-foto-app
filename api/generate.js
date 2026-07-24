@@ -1,7 +1,6 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo non consentito' });
 
-  // LIMITI DI SICUREZZA
   if (!global._counts) global._counts = { day: 0, dayStr: '', month: 0, monthStr: '', running: false };
   const now = new Date();
   const dayStr = now.toISOString().slice(0,10);
@@ -20,7 +19,7 @@ export default async function handler(req, res) {
   if (!imageBase64) { global._counts.running = false; return res.status(400).json({ error: 'Immagine mancante' }); }
 
   try {
-    // STEP 1: gpt-4o-mini analizza la stanza
+    // STEP 1: analisi stanza
     const visionRes = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` },
@@ -45,27 +44,24 @@ export default async function handler(req, res) {
     const description = (visionData.choices?.[0]?.message?.content || '')
       .replace(/#{1,6}\s*/g, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').trim();
 
-    // STEP 2: gpt-image-1 image editing - passa la foto originale
+    // STEP 2: gpt-image-1 image editing
     const styleLabel = stylePrompt || 'modern contemporary';
-    const editPrompt = `Renovate this exact room keeping the same geometry, camera angle, windows and doors positions. Apply a complete ${styleLabel} style renovation: new flooring, painted or treated walls, ceiling work, and add appropriate new furniture and decor. Keep all structural elements in the same position. Photorealistic result, natural light, high quality, no people.`;
+    const editPrompt = `Renovate this exact room keeping the same geometry, camera angle, windows and doors positions. Apply a complete ${styleLabel} style renovation: new flooring, painted walls, ceiling work, add new appropriate furniture and decor. Keep all structural elements in the same position. Photorealistic, natural light, high quality, no people.`;
 
-    // Converti base64 in Blob per FormData
     const imageBuffer = Buffer.from(imageBase64, 'base64');
-    const { FormData, Blob } = await import('node:buffer').catch(() => ({ FormData: global.FormData, Blob: global.Blob }));
+    const { Blob } = await import('buffer');
 
-    const formData = new FormData();
-    formData.append('model', 'gpt-image-1');
-    formData.append('prompt', editPrompt);
-    formData.append('n', '1');
-    formData.append('size', '1024x1024');
-
-    const imageBlob = new Blob([imageBuffer], { type: 'image/jpeg' });
-    formData.append('image', imageBlob, 'room.jpg');
+    const fd = new FormData();
+    fd.append('model', 'gpt-image-1');
+    fd.append('prompt', editPrompt);
+    fd.append('n', '1');
+    fd.append('size', '1024x1024');
+    fd.append('image', new Blob([imageBuffer], { type: 'image/jpeg' }), 'room.jpg');
 
     const editRes = await fetch('https://api.openai.com/v1/images/edits', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}` },
-      body: formData
+      body: fd
     });
 
     if (!editRes.ok) {

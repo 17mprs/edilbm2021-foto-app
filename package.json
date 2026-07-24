@@ -1,0 +1,8 @@
+{
+  "name": "edilbm2021-foto-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "undici": "^6.0.0"
+  }
+}
