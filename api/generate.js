@@ -63,7 +63,11 @@ export default async function handler(req, res) {
       })
     });
 
-    if (!dalleRes.ok) throw new Error('Errore generazione immagine');
+    if (!dalleRes.ok) {
+      const dalleErr = await dalleRes.json().catch(()=>({}));
+      console.error('DALLE ERROR:', JSON.stringify(dalleErr));
+      throw new Error('DALLE: ' + (dalleErr?.error?.message || dalleErr?.error?.code || dalleRes.status));
+    }
     const dalleData = await dalleRes.json();
     const imageUrl = dalleData.data?.[0]?.url || null;
 
